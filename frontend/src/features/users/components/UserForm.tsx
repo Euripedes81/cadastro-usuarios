@@ -1,7 +1,7 @@
+
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
 
-import type { User } from "../types/user.types";
-import type { UpdateUserRequest } from "../types/user.types";
+import type { User, UpdateUserRequest } from "../types/user.types";
 
 interface UserFormProps {
   user: User;
@@ -9,20 +9,24 @@ interface UserFormProps {
   onSubmit: (user: UpdateUserRequest) => Promise<void>;
 }
 
-export function UserForm({ user, onCancel, onSubmit }: UserFormProps) {
+type UserFormErrors = {
+  nome?: string;
+  email?: string;
+  perfil?: string;
+};
 
+export function UserForm({ user, onCancel, onSubmit }: UserFormProps) {
   const [nome, setNome] = useState(user.nome);
   const [email, setEmail] = useState(user.email);
   const [senha, setSenha] = useState("");
   const [inativo, setInativo] = useState(user.inativo);
   const [perfilId, setPerfilId] = useState(user.perfil.id);
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<UserFormErrors>({});
   const [saving, setSaving] = useState(false);
 
   function validate(): boolean {
-
-    const newErrors: Record<string, string> = {};
+    const newErrors: UserFormErrors = {};
 
     if (!nome.trim()) {
       newErrors.nome = "O nome é obrigatório.";
@@ -44,7 +48,6 @@ export function UserForm({ user, onCancel, onSubmit }: UserFormProps) {
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-
     event.preventDefault();
 
     if (!validate()) {
@@ -66,28 +69,40 @@ export function UserForm({ user, onCancel, onSubmit }: UserFormProps) {
 
     setSaving(true);
 
-      try {
-
-          await onSubmit(payload);
-
-      } catch {
-
-          // O erro já é tratado pela página.
-          // Mantemos o formulário aberto para permitir nova tentativa.
-
-      } finally {
-
-          setSaving(false);
-
-      }
+    try {
+      await onSubmit(payload);
+    } catch {
+      // O erro já é tratado pela página.
+      // Mantemos o formulário aberto para permitir nova tentativa.
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleNomeChange(event: ChangeEvent<HTMLInputElement>) {
-    setNome(event.target.value);
+    const value = event.target.value;
+
+    setNome(value);
+
+    if (errors.nome) {
+      setErrors((prev) => ({
+        ...prev,
+        nome: undefined,
+      }));
+    }
   }
 
   function handleEmailChange(event: ChangeEvent<HTMLInputElement>) {
-    setEmail(event.target.value);
+    const value = event.target.value;
+
+    setEmail(value);
+
+    if (errors.email) {
+      setErrors((prev) => ({
+        ...prev,
+        email: undefined,
+      }));
+    }
   }
 
   function handleSenhaChange(event: ChangeEvent<HTMLInputElement>) {
@@ -95,127 +110,151 @@ export function UserForm({ user, onCancel, onSubmit }: UserFormProps) {
   }
 
   function handlePerfilChange(event: ChangeEvent<HTMLSelectElement>) {
-    setPerfilId(Number(event.target.value));
+    const value = Number(event.target.value);
+
+    setPerfilId(value);
+
+    if (errors.perfil) {
+      setErrors((prev) => ({
+        ...prev,
+        perfil: undefined,
+      }));
+    }
   }
 
   function handleStatusChange(event: ChangeEvent<HTMLInputElement>) {
-    setInativo(event.target.checked);
+    setInativo(!event.target.checked);
   }
 
   return (
-    <form className="user-form" onSubmit={handleSubmit}>
-
+    <form className="user-form" onSubmit={handleSubmit} noValidate>
       <div className="user-form-fields">
 
         <div className="form-field">
-
           <label htmlFor="nome">
             Nome
           </label>
 
           <input
             id="nome"
+            name="nome"
             type="text"
             value={nome}
             onChange={handleNomeChange}
             placeholder="Digite o nome"
+            autoComplete="name"
+            aria-invalid={Boolean(errors.nome)}
+            aria-describedby={errors.nome ? "nome-error" : undefined}
+            disabled={saving}
           />
 
           {errors.nome && (
-            <span className="form-error">
+            <span
+              id="nome-error"
+              className="form-error"
+              role="alert"
+            >
               {errors.nome}
             </span>
           )}
-
         </div>
 
         <div className="form-field">
-
           <label htmlFor="email">
             E-mail
           </label>
 
           <input
             id="email"
+            name="email"
             type="email"
             value={email}
             onChange={handleEmailChange}
             placeholder="Digite o e-mail"
+            autoComplete="email"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            disabled={saving}
           />
 
           {errors.email && (
-            <span className="form-error">
+            <span
+              id="email-error"
+              className="form-error"
+              role="alert"
+            >
               {errors.email}
             </span>
           )}
-
         </div>
 
         <div className="form-field">
-
           <label htmlFor="senha">
             Nova senha
           </label>
 
           <input
             id="senha"
+            name="senha"
             type="password"
             value={senha}
             onChange={handleSenhaChange}
             placeholder="Deixe em branco para não alterar"
             autoComplete="new-password"
+            disabled={saving}
           />
 
           <span className="form-hint">
             Preencha somente se desejar alterar a senha.
           </span>
-
         </div>
 
         <div className="form-field">
-
           <label htmlFor="perfil">
             Perfil
           </label>
 
           <select
             id="perfil"
+            name="perfil"
             value={perfilId}
             onChange={handlePerfilChange}
+            aria-invalid={Boolean(errors.perfil)}
+            aria-describedby={errors.perfil ? "perfil-error" : undefined}
+            disabled={saving}
           >
             <option value={1}>Administrador</option>
             <option value={2}>Usuário</option>
           </select>
 
           {errors.perfil && (
-            <span className="form-error">
+            <span
+              id="perfil-error"
+              className="form-error"
+              role="alert"
+            >
               {errors.perfil}
             </span>
           )}
-
         </div>
 
-        <div className="form-field form-field-status">
-
-          <label htmlFor="inativo">
-            Status da conta
-          </label>
-
-          <label className="status-toggle">
-
+        <div className="form-field-status">
+          <label className="status-toggle" htmlFor="status">
             <input
-              id="inativo"
+              id="status"
+              name="status"
               type="checkbox"
-              checked={inativo}
+              checked={!inativo}
               onChange={handleStatusChange}
+              disabled={saving}
             />
 
-            <span>
-              {inativo ? "Conta inativa" : "Conta ativa"}
+            <span className="status-toggle-track" aria-hidden="true" />
+
+            <span className="status-toggle-label">
+              Conta ativa
             </span>
-
           </label>
-
         </div>
 
       </div>
@@ -240,7 +279,6 @@ export function UserForm({ user, onCancel, onSubmit }: UserFormProps) {
         </button>
 
       </div>
-
     </form>
   );
 }

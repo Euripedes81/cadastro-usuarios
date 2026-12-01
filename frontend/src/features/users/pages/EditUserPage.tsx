@@ -15,6 +15,7 @@ import type { UpdateUserRequest, User } from "../types/user.types";
 import { USER_PROFILE_ADMIN } from "../types/user.types";
 
 import "../styles/user-form.scss";
+import "../styles/EditUserPage.scss";
 
 export function EditUserPage() {
 
